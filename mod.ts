@@ -14,6 +14,7 @@ import { uuidFromBytes, uuidToBytes } from "./uuid.ts";
 import symbols, {
   type OpenJtalkRc,
   type VoicevoxAccelerationMode,
+  type VoicevoxAudioFeature,
   type VoicevoxOnExistingVoiceModelId,
   type VoicevoxOnnxruntime,
   type VoicevoxSynthesizer,
@@ -230,6 +231,24 @@ export interface Synthesizer extends Disposable {
     utterance: Utterance,
     options?: SynthesisOptions,
   ): Uint8Array<ArrayBuffer>;
+  createAudioFeature(
+    utterance: Utterance,
+    options?: SynthesisOptions,
+  ): Promise<AudioFeature>;
+  createAudioFeatureSync(
+    utterance: Utterance,
+    options?: SynthesisOptions,
+  ): AudioFeature;
+  render(
+    audioFeature: AudioFeature,
+    startFrame: number,
+    endFrame: number,
+  ): Promise<Uint8Array<ArrayBuffer>>;
+  renderSync(
+    audioFeature: AudioFeature,
+    startFrame: number,
+    endFrame: number,
+  ): Uint8Array<ArrayBuffer>;
   createUtterance(
     voiceId: number,
     text: string,
@@ -335,6 +354,16 @@ export interface VoiceModelFileConstructor {
   readonly prototype: VoiceModelFile;
 }
 
+export interface AudioFeature extends Disposable {
+  readonly frames: number;
+  dispose(): undefined;
+}
+
+export interface AudioFeatureConstructor {
+  new (): never;
+  readonly prototype: AudioFeature;
+}
+
 export interface OpenJtalk extends Disposable {
   useUserDict(userDict: UserDict): Promise<undefined>;
   useUserDictSync(userDict: UserDict): undefined;
@@ -388,6 +417,7 @@ export interface VoicevoxCoreExports {
   readonly Onnxruntime: Onnxruntime | undefined;
   readonly Synthesizer: SynthesizerConstructor;
   readonly VoiceModelFile: VoiceModelFileConstructor;
+  readonly AudioFeature: AudioFeatureConstructor;
   readonly OpenJtalk: OpenJtalkConstructor;
   readonly UserDict: UserDictConstructor;
 }
@@ -803,6 +833,7 @@ function wordOptionsToStruct(
 
 type SynthesizerHandle = ManagedPointer<VoicevoxSynthesizer>;
 type VoiceModelFileHandle = ManagedPointer<VoicevoxVoiceModelFile>;
+type AudioFeatureHandle = ManagedPointer<VoicevoxAudioFeature>;
 type OpenJtalkRcHandle = ManagedPointer<OpenJtalkRc>;
 type UserDictHandle = ManagedPointer<VoicevoxUserDict>;
 
@@ -856,6 +887,12 @@ export function load(path: string | URL): VoicevoxCoreLibrary {
     voicevox_make_default_synthesis_options,
     voicevox_synthesizer_synthesis,
     voicevox_synthesizer_synthesis_async,
+    voicevox_synthesizer_create_audio_feature,
+    voicevox_synthesizer_create_audio_feature_async,
+    voicevox_audio_feature_frame_length,
+    voicevox_synthesizer_render,
+    voicevox_synthesizer_render_async,
+    voicevox_audio_feature_delete,
     voicevox_make_default_tts_options,
     voicevox_synthesizer_tts_from_kana,
     voicevox_synthesizer_tts_from_kana_async,
@@ -946,6 +983,12 @@ export function load(path: string | URL): VoicevoxCoreLibrary {
   >((ptr) => {
     throwIfUnloading();
     voicevox_voice_model_file_delete(ptr);
+  });
+  const AudioFeatureHandle = createManagedPointerClass<
+    VoicevoxAudioFeature
+  >((ptr) => {
+    throwIfUnloading();
+    voicevox_audio_feature_delete(ptr);
   });
   const OpenJtalkRcHandle = createManagedPointerClass<
     OpenJtalkRc
@@ -1372,6 +1415,133 @@ export function load(path: string | URL): VoicevoxCoreLibrary {
           syncPtrBuf,
         ),
         "voicevox_synthesizer_synthesis",
+      );
+      const ptr = Pointer.create(syncPtrCell[0])!;
+      const len = Number(syncLenCell[0]);
+      let buf: Uint8Array<ArrayBuffer>;
+      try {
+        buf = new Uint8Array(len);
+        PointerView.copyInto(ptr, buf);
+      } finally {
+        voicevox_wav_free(ptr);
+      }
+      return buf;
+    }
+
+    async createAudioFeature(
+      utterance: Utterance,
+      options?: SynthesisOptions,
+    ): Promise<AudioFeature> {
+      throwIfUnloading();
+      const thisHandle = synthesizerGetHandle(this);
+      const jsonBuf = encodeCString(JSON.stringify(utteranceToJson(utterance)));
+      const voiceId = utterance.voiceId;
+      const optionsStruct = voicevox_make_default_synthesis_options();
+      if (options !== undefined) {
+        synthesisOptionsToStruct(optionsStruct, options);
+      }
+      const ptrCell = new BigUint64Array(1);
+      using _ = asyncOps.track();
+      unwrap(
+        await voicevox_synthesizer_create_audio_feature_async(
+          thisHandle.raw,
+          jsonBuf,
+          voiceId,
+          optionsStruct,
+          ptrCell,
+        ),
+        "voicevox_synthesizer_create_audio_feature",
+      );
+      livenessBarrier(thisHandle);
+      livenessBarrier(jsonBuf);
+      return new AudioFeatureImpl(
+        illegalConstructorKey,
+        new AudioFeatureHandle(Pointer.create(ptrCell[0])),
+      );
+    }
+
+    createAudioFeatureSync(
+      utterance: Utterance,
+      options?: SynthesisOptions,
+    ): AudioFeature {
+      throwIfUnloading();
+      const thisHandle = synthesizerGetHandle(this);
+      const jsonBuf = encodeCString(JSON.stringify(utteranceToJson(utterance)));
+      const voiceId = utterance.voiceId;
+      const optionsStruct = voicevox_make_default_synthesis_options();
+      if (options !== undefined) {
+        synthesisOptionsToStruct(optionsStruct, options);
+      }
+      unwrap(
+        voicevox_synthesizer_create_audio_feature(
+          thisHandle.raw,
+          jsonBuf,
+          voiceId,
+          optionsStruct,
+          syncPtrBuf,
+        ),
+        "voicevox_synthesizer_create_audio_feature",
+      );
+      return new AudioFeatureImpl(
+        illegalConstructorKey,
+        new AudioFeatureHandle(Pointer.create(syncPtrCell[0])),
+      );
+    }
+
+    async render(
+      audioFeature: AudioFeature,
+      startFrame: number,
+      endFrame: number,
+    ): Promise<Uint8Array<ArrayBuffer>> {
+      throwIfUnloading();
+      const thisHandle = synthesizerGetHandle(this);
+      const audioFeatureHandle = audioFeatureGetHandle(audioFeature);
+      const ptrCell = new BigUint64Array(1);
+      const lenCell = new BigUint64Array(1);
+      using _ = asyncOps.track();
+      unwrap(
+        await voicevox_synthesizer_render_async(
+          thisHandle.raw,
+          audioFeatureHandle.raw,
+          BigInt(startFrame),
+          BigInt(endFrame),
+          lenCell,
+          ptrCell,
+        ),
+        "voicevox_synthesizer_render",
+      );
+      livenessBarrier(thisHandle);
+      livenessBarrier(audioFeatureHandle);
+      const ptr = Pointer.create(ptrCell[0])!;
+      const len = Number(lenCell[0]);
+      let buf: Uint8Array<ArrayBuffer>;
+      try {
+        buf = new Uint8Array(len);
+        PointerView.copyInto(ptr, buf);
+      } finally {
+        voicevox_wav_free(ptr);
+      }
+      return buf;
+    }
+
+    renderSync(
+      audioFeature: AudioFeature,
+      startFrame: number,
+      endFrame: number,
+    ): Uint8Array<ArrayBuffer> {
+      throwIfUnloading();
+      const thisHandle = synthesizerGetHandle(this);
+      const audioFeatureHandle = audioFeatureGetHandle(audioFeature);
+      unwrap(
+        voicevox_synthesizer_render(
+          thisHandle.raw,
+          audioFeatureHandle.raw,
+          BigInt(startFrame),
+          BigInt(endFrame),
+          syncLenBuf,
+          syncPtrBuf,
+        ),
+        "voicevox_synthesizer_render",
       );
       const ptr = Pointer.create(syncPtrCell[0])!;
       const len = Number(syncLenCell[0]);
@@ -2165,6 +2335,39 @@ export function load(path: string | URL): VoicevoxCoreLibrary {
     }
   }
 
+  let audioFeatureGetHandle: (o: AudioFeature) => AudioFeatureHandle;
+
+  class AudioFeatureImpl implements AudioFeature {
+    readonly #frames: number;
+
+    get frames(): number {
+      return this.#frames;
+    }
+
+    readonly #handle: AudioFeatureHandle;
+
+    constructor(key: unknown = undefined, handle: AudioFeatureHandle) {
+      illegalConstructor(key);
+      this.#handle = handle;
+      this.#frames = Number(voicevox_audio_feature_frame_length(handle.raw));
+    }
+
+    dispose(): undefined {
+      this.#handle.drop();
+    }
+
+    declare [Symbol.dispose]: () => undefined;
+
+    static {
+      Object.defineProperty(this.prototype, Symbol.dispose, {
+        value: this.prototype.dispose,
+        writable: true,
+        configurable: true,
+      });
+      audioFeatureGetHandle = (o) => (o as AudioFeatureImpl).#handle;
+    }
+  }
+
   let openJtalkGetHandle: (o: OpenJtalk) => OpenJtalkRcHandle;
 
   class OpenJtalkImpl implements OpenJtalk {
@@ -2430,6 +2633,7 @@ export function load(path: string | URL): VoicevoxCoreLibrary {
     Onnxruntime,
     Synthesizer: SynthesizerImpl as SynthesizerConstructor,
     VoiceModelFile: VoiceModelFileImpl as VoiceModelFileConstructor,
+    AudioFeature: AudioFeatureImpl as AudioFeatureConstructor,
     OpenJtalk: OpenJtalkImpl as OpenJtalkConstructor,
     UserDict: UserDictImpl as UserDictConstructor,
   });

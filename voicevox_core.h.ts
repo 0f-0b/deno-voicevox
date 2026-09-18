@@ -21,6 +21,11 @@ export const VoicevoxUserDictWordType = "i32" as NativeI32EnumType<
 declare const openJtalkRcBrand: unique symbol;
 export type OpenJtalkRc = typeof openJtalkRcBrand;
 export const OpenJtalkRcPointer = "pointer" as NativePointerType<OpenJtalkRc>;
+declare const voicevoxAudioFeatureBrand: unique symbol;
+export type VoicevoxAudioFeature = typeof voicevoxAudioFeatureBrand;
+export const VoicevoxAudioFeaturePointer = "pointer" as NativePointerType<
+  VoicevoxAudioFeature
+>;
 declare const voicevoxOnnxruntimeBrand: unique symbol;
 export type VoicevoxOnnxruntime = typeof voicevoxOnnxruntimeBrand;
 export const VoicevoxOnnxruntimePointer = "pointer" as NativePointerType<
@@ -60,6 +65,9 @@ export const VoicevoxUserDictWord = {
   struct: ["pointer", "pointer", "usize", VoicevoxUserDictWordType, "u8"],
 } satisfies NativeType;
 export default generateAsyncVariants({
+  // voicevox_empty_bytes: {
+  //   type: "pointer",
+  // },
   voicevox_get_onnxruntime_lib_min_required_minor_version: {
     parameters: [],
     result: "u32",
@@ -158,6 +166,10 @@ export default generateAsyncVariants({
   // voicevox_ensure_compatible: {
   //   parameters: ["buffer", "buffer"],
   //   result: VoicevoxResultCode,
+  // },
+  // voicevox_wav_from_s16le: {
+  //   parameters: ["usize", "buffer", "u32", "bool", "buffer", "buffer"],
+  //   result: "void",
   // },
   voicevox_voice_model_file_open: {
     parameters: ["buffer", "buffer"],
@@ -276,6 +288,37 @@ export default generateAsyncVariants({
     ],
     result: VoicevoxResultCode,
     nonblocking: "varies",
+  },
+  voicevox_synthesizer_create_audio_feature: {
+    parameters: [
+      VoicevoxSynthesizerPointer,
+      "buffer",
+      "u32",
+      VoicevoxSynthesisOptions,
+      "buffer",
+    ],
+    result: VoicevoxResultCode,
+    nonblocking: "varies",
+  },
+  voicevox_audio_feature_frame_length: {
+    parameters: [VoicevoxAudioFeaturePointer],
+    result: "usize",
+  },
+  voicevox_synthesizer_render: {
+    parameters: [
+      VoicevoxSynthesizerPointer,
+      VoicevoxAudioFeaturePointer,
+      "usize",
+      "usize",
+      "buffer",
+      "buffer",
+    ],
+    result: VoicevoxResultCode,
+    nonblocking: "varies",
+  },
+  voicevox_audio_feature_delete: {
+    parameters: [VoicevoxAudioFeaturePointer],
+    result: "void",
   },
   voicevox_make_default_tts_options: {
     parameters: [],
