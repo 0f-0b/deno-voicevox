@@ -906,8 +906,8 @@ export function load(path: string | URL): VoicevoxCoreLibrary {
     voicevox_synthesizer_create_sing_frame_volume_async,
     voicevox_synthesizer_frame_synthesis,
     voicevox_synthesizer_frame_synthesis_async,
-    voicevox_json_free,
-    voicevox_wav_free,
+    voicevox_string_free,
+    voicevox_bytes_free,
     voicevox_error_result_to_message,
     voicevox_user_dict_word_make,
     voicevox_user_dict_new,
@@ -1049,7 +1049,7 @@ export function load(path: string | URL): VoicevoxCoreLibrary {
         try {
           json = PointerView.getCString(ptr);
         } finally {
-          voicevox_json_free(ptr);
+          voicevox_string_free(ptr);
         }
         cachedSupportedDevices = supportedDevicesFromJson(
           JSON.parse(json) as SupportedDevicesJson,
@@ -1100,7 +1100,7 @@ export function load(path: string | URL): VoicevoxCoreLibrary {
       try {
         json = PointerView.getCString(ptr);
       } finally {
-        voicevox_json_free(ptr);
+        voicevox_string_free(ptr);
       }
       return createUtteranceResultFromJson(
         voiceId,
@@ -1128,7 +1128,7 @@ export function load(path: string | URL): VoicevoxCoreLibrary {
         try {
           json = PointerView.getCString(ptr);
         } finally {
-          voicevox_json_free(ptr);
+          voicevox_string_free(ptr);
         }
         this.#cachedSpeakers = Object.freeze(
           (JSON.parse(json) as SpeakerJson[]).map(speakerFromJson),
@@ -1238,7 +1238,7 @@ export function load(path: string | URL): VoicevoxCoreLibrary {
         buf = new Uint8Array(len);
         PointerView.copyInto(ptr, buf);
       } finally {
-        voicevox_wav_free(ptr);
+        voicevox_bytes_free(ptr);
       }
       return buf;
     }
@@ -1273,7 +1273,7 @@ export function load(path: string | URL): VoicevoxCoreLibrary {
         buf = new Uint8Array(len);
         PointerView.copyInto(ptr, buf);
       } finally {
-        voicevox_wav_free(ptr);
+        voicevox_bytes_free(ptr);
       }
       return buf;
     }
@@ -1313,7 +1313,7 @@ export function load(path: string | URL): VoicevoxCoreLibrary {
         buf = new Uint8Array(len);
         PointerView.copyInto(ptr, buf);
       } finally {
-        voicevox_wav_free(ptr);
+        voicevox_bytes_free(ptr);
       }
       return buf;
     }
@@ -1348,7 +1348,7 @@ export function load(path: string | URL): VoicevoxCoreLibrary {
         buf = new Uint8Array(len);
         PointerView.copyInto(ptr, buf);
       } finally {
-        voicevox_wav_free(ptr);
+        voicevox_bytes_free(ptr);
       }
       return buf;
     }
@@ -1388,7 +1388,7 @@ export function load(path: string | URL): VoicevoxCoreLibrary {
         buf = new Uint8Array(len);
         PointerView.copyInto(ptr, buf);
       } finally {
-        voicevox_wav_free(ptr);
+        voicevox_bytes_free(ptr);
       }
       return buf;
     }
@@ -1423,7 +1423,7 @@ export function load(path: string | URL): VoicevoxCoreLibrary {
         buf = new Uint8Array(len);
         PointerView.copyInto(ptr, buf);
       } finally {
-        voicevox_wav_free(ptr);
+        voicevox_bytes_free(ptr);
       }
       return buf;
     }
@@ -1519,7 +1519,7 @@ export function load(path: string | URL): VoicevoxCoreLibrary {
         buf = new Uint8Array(len);
         PointerView.copyInto(ptr, buf);
       } finally {
-        voicevox_wav_free(ptr);
+        voicevox_bytes_free(ptr);
       }
       return buf;
     }
@@ -1550,7 +1550,7 @@ export function load(path: string | URL): VoicevoxCoreLibrary {
         buf = new Uint8Array(len);
         PointerView.copyInto(ptr, buf);
       } finally {
-        voicevox_wav_free(ptr);
+        voicevox_bytes_free(ptr);
       }
       return buf;
     }
@@ -1580,7 +1580,7 @@ export function load(path: string | URL): VoicevoxCoreLibrary {
       try {
         json = PointerView.getCString(ptr);
       } finally {
-        voicevox_json_free(ptr);
+        voicevox_string_free(ptr);
       }
       return createUtteranceResultFromJson(
         voiceId,
@@ -1606,7 +1606,7 @@ export function load(path: string | URL): VoicevoxCoreLibrary {
       try {
         json = PointerView.getCString(ptr);
       } finally {
-        voicevox_json_free(ptr);
+        voicevox_string_free(ptr);
       }
       return createUtteranceResultFromJson(
         voiceId,
@@ -1639,7 +1639,7 @@ export function load(path: string | URL): VoicevoxCoreLibrary {
       try {
         json = PointerView.getCString(ptr);
       } finally {
-        voicevox_json_free(ptr);
+        voicevox_string_free(ptr);
       }
       return createUtteranceResultFromJson(
         voiceId,
@@ -1668,7 +1668,7 @@ export function load(path: string | URL): VoicevoxCoreLibrary {
       try {
         json = PointerView.getCString(ptr);
       } finally {
-        voicevox_json_free(ptr);
+        voicevox_string_free(ptr);
       }
       return createUtteranceResultFromJson(
         voiceId,
@@ -1701,7 +1701,7 @@ export function load(path: string | URL): VoicevoxCoreLibrary {
       try {
         json = PointerView.getCString(ptr);
       } finally {
-        voicevox_json_free(ptr);
+        voicevox_string_free(ptr);
       }
       return (JSON.parse(json) as AccentPhraseJson[]).map(accentPhraseFromJson);
     }
@@ -1724,7 +1724,7 @@ export function load(path: string | URL): VoicevoxCoreLibrary {
       try {
         json = PointerView.getCString(ptr);
       } finally {
-        voicevox_json_free(ptr);
+        voicevox_string_free(ptr);
       }
       return (JSON.parse(json) as AccentPhraseJson[]).map(accentPhraseFromJson);
     }
@@ -1754,7 +1754,7 @@ export function load(path: string | URL): VoicevoxCoreLibrary {
       try {
         json = PointerView.getCString(ptr);
       } finally {
-        voicevox_json_free(ptr);
+        voicevox_string_free(ptr);
       }
       return (JSON.parse(json) as AccentPhraseJson[]).map(accentPhraseFromJson);
     }
@@ -1780,7 +1780,7 @@ export function load(path: string | URL): VoicevoxCoreLibrary {
       try {
         json = PointerView.getCString(ptr);
       } finally {
-        voicevox_json_free(ptr);
+        voicevox_string_free(ptr);
       }
       return (JSON.parse(json) as AccentPhraseJson[]).map(accentPhraseFromJson);
     }
@@ -1812,7 +1812,7 @@ export function load(path: string | URL): VoicevoxCoreLibrary {
       try {
         json = PointerView.getCString(ptr);
       } finally {
-        voicevox_json_free(ptr);
+        voicevox_string_free(ptr);
       }
       return (JSON.parse(json) as AccentPhraseJson[]).map(accentPhraseFromJson);
     }
@@ -1840,7 +1840,7 @@ export function load(path: string | URL): VoicevoxCoreLibrary {
       try {
         json = PointerView.getCString(ptr);
       } finally {
-        voicevox_json_free(ptr);
+        voicevox_string_free(ptr);
       }
       return (JSON.parse(json) as AccentPhraseJson[]).map(accentPhraseFromJson);
     }
@@ -1872,7 +1872,7 @@ export function load(path: string | URL): VoicevoxCoreLibrary {
       try {
         json = PointerView.getCString(ptr);
       } finally {
-        voicevox_json_free(ptr);
+        voicevox_string_free(ptr);
       }
       return (JSON.parse(json) as AccentPhraseJson[]).map(accentPhraseFromJson);
     }
@@ -1900,7 +1900,7 @@ export function load(path: string | URL): VoicevoxCoreLibrary {
       try {
         json = PointerView.getCString(ptr);
       } finally {
-        voicevox_json_free(ptr);
+        voicevox_string_free(ptr);
       }
       return (JSON.parse(json) as AccentPhraseJson[]).map(accentPhraseFromJson);
     }
@@ -1932,7 +1932,7 @@ export function load(path: string | URL): VoicevoxCoreLibrary {
       try {
         json = PointerView.getCString(ptr);
       } finally {
-        voicevox_json_free(ptr);
+        voicevox_string_free(ptr);
       }
       return (JSON.parse(json) as AccentPhraseJson[]).map(accentPhraseFromJson);
     }
@@ -1960,7 +1960,7 @@ export function load(path: string | URL): VoicevoxCoreLibrary {
       try {
         json = PointerView.getCString(ptr);
       } finally {
-        voicevox_json_free(ptr);
+        voicevox_string_free(ptr);
       }
       return (JSON.parse(json) as AccentPhraseJson[]).map(accentPhraseFromJson);
     }
@@ -1987,7 +1987,7 @@ export function load(path: string | URL): VoicevoxCoreLibrary {
       try {
         json = PointerView.getCString(ptr);
       } finally {
-        voicevox_json_free(ptr);
+        voicevox_string_free(ptr);
       }
       return songFromJson(JSON.parse(json) as FrameAudioQueryJson);
     }
@@ -2010,7 +2010,7 @@ export function load(path: string | URL): VoicevoxCoreLibrary {
       try {
         json = PointerView.getCString(ptr);
       } finally {
-        voicevox_json_free(ptr);
+        voicevox_string_free(ptr);
       }
       return songFromJson(JSON.parse(json) as FrameAudioQueryJson);
     }
@@ -2051,7 +2051,7 @@ export function load(path: string | URL): VoicevoxCoreLibrary {
       try {
         json = PointerView.getCString(ptr);
       } finally {
-        voicevox_json_free(ptr);
+        voicevox_string_free(ptr);
       }
       return JSON.parse(json) as number[];
     }
@@ -2087,7 +2087,7 @@ export function load(path: string | URL): VoicevoxCoreLibrary {
       try {
         json = PointerView.getCString(ptr);
       } finally {
-        voicevox_json_free(ptr);
+        voicevox_string_free(ptr);
       }
       return JSON.parse(json) as number[];
     }
@@ -2128,7 +2128,7 @@ export function load(path: string | URL): VoicevoxCoreLibrary {
       try {
         json = PointerView.getCString(ptr);
       } finally {
-        voicevox_json_free(ptr);
+        voicevox_string_free(ptr);
       }
       return JSON.parse(json) as number[];
     }
@@ -2164,7 +2164,7 @@ export function load(path: string | URL): VoicevoxCoreLibrary {
       try {
         json = PointerView.getCString(ptr);
       } finally {
-        voicevox_json_free(ptr);
+        voicevox_string_free(ptr);
       }
       return JSON.parse(json) as number[];
     }
@@ -2195,7 +2195,7 @@ export function load(path: string | URL): VoicevoxCoreLibrary {
         buf = new Uint8Array(len);
         PointerView.copyInto(ptr, buf);
       } finally {
-        voicevox_wav_free(ptr);
+        voicevox_bytes_free(ptr);
       }
       return buf;
     }
@@ -2221,7 +2221,7 @@ export function load(path: string | URL): VoicevoxCoreLibrary {
         buf = new Uint8Array(len);
         PointerView.copyInto(ptr, buf);
       } finally {
-        voicevox_wav_free(ptr);
+        voicevox_bytes_free(ptr);
       }
       return buf;
     }
@@ -2300,7 +2300,7 @@ export function load(path: string | URL): VoicevoxCoreLibrary {
         try {
           json = PointerView.getCString(ptr);
         } finally {
-          voicevox_json_free(ptr);
+          voicevox_string_free(ptr);
         }
         this.#cachedSpeakers = Object.freeze(
           (JSON.parse(json) as SpeakerJson[]).map(speakerFromJson),
@@ -2442,7 +2442,7 @@ export function load(path: string | URL): VoicevoxCoreLibrary {
       try {
         json = PointerView.getCString(ptr);
       } finally {
-        voicevox_json_free(ptr);
+        voicevox_string_free(ptr);
       }
       return (JSON.parse(json) as AccentPhraseJson[]).map(accentPhraseFromJson);
     }
@@ -2600,7 +2600,7 @@ export function load(path: string | URL): VoicevoxCoreLibrary {
       try {
         json = PointerView.getCString(ptr);
       } finally {
-        voicevox_json_free(ptr);
+        voicevox_string_free(ptr);
       }
       return JSON.parse(json);
     }

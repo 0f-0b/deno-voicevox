@@ -386,11 +386,11 @@ export default generateAsyncVariants({
     result: VoicevoxResultCode,
     nonblocking: "varies",
   },
-  voicevox_json_free: {
+  voicevox_string_free: {
     parameters: ["pointer"],
     result: "void",
   },
-  voicevox_wav_free: {
+  voicevox_bytes_free: {
     parameters: ["pointer"],
     result: "void",
   },
