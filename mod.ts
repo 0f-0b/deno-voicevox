@@ -361,6 +361,7 @@ export interface AudioFeature extends Disposable {
 
 export interface AudioFeatureConstructor {
   new (): never;
+  readonly framesPerSecond: number;
   readonly prototype: AudioFeature;
 }
 
@@ -854,6 +855,7 @@ export function load(path: string | URL): VoicevoxCoreLibrary {
     voicevox_open_jtalk_rc_delete,
     voicevox_make_default_initialize_options,
     voicevox_get_version,
+    voicevox_get_frame_rate,
     voicevox_audio_query_create_from_accent_phrases,
     voicevox_voice_model_file_open,
     voicevox_voice_model_file_open_async,
@@ -2335,10 +2337,19 @@ export function load(path: string | URL): VoicevoxCoreLibrary {
     }
   }
 
+  let cachedFramesPerSecond: number | undefined;
   let audioFeatureGetHandle: (o: AudioFeature) => AudioFeatureHandle;
 
   class AudioFeatureImpl implements AudioFeature {
     readonly #frames: number;
+
+    static get framesPerSecond(): number {
+      if (cachedFramesPerSecond === undefined) {
+        throwIfUnloading();
+        cachedFramesPerSecond = voicevox_get_frame_rate();
+      }
+      return cachedFramesPerSecond;
+    }
 
     get frames(): number {
       return this.#frames;
@@ -2643,6 +2654,7 @@ export function load(path: string | URL): VoicevoxCoreLibrary {
     cachedRecommendedVersionedFilename = undefined;
     cachedRecommendedUnversionedFilename = undefined;
     cachedSupportedDevices = undefined;
+    cachedFramesPerSecond = undefined;
     await asyncOps.finished;
     lib.close();
   };

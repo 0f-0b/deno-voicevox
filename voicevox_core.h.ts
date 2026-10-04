@@ -52,6 +52,9 @@ export const VoicevoxLoadOnnxruntimeOptions = {
 export const VoicevoxInitializeOptions = {
   struct: [VoicevoxAccelerationMode, "u16"],
 } satisfies NativeType;
+export const VoicevoxAudioQueryFrameLengthOptions = {
+  struct: ["bool"],
+} satisfies NativeType;
 export const VoicevoxLoadVoiceModelOptions = {
   struct: [VoicevoxOnExistingVoiceModelId],
 } satisfies NativeType;
@@ -131,10 +134,22 @@ export default generateAsyncVariants({
     parameters: [],
     result: "pointer",
   },
+  voicevox_get_frame_rate: {
+    parameters: [],
+    result: "f64",
+  },
   voicevox_audio_query_create_from_accent_phrases: {
     parameters: ["buffer", "buffer"],
     result: VoicevoxResultCode,
   },
+  // voicevox_make_default_audio_query_frame_length_options: {
+  //   parameters: [],
+  //   result: VoicevoxAudioQueryFrameLengthOptions,
+  // },
+  // voicevox_audio_query_frame_length: {
+  //   parameters: ["buffer", VoicevoxAudioQueryFrameLengthOptions, "buffer"],
+  //   result: VoicevoxResultCode,
+  // },
   // voicevox_audio_query_validate: {
   //   parameters: ["buffer"],
   //   result: VoicevoxResultCode,
