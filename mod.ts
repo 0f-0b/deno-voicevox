@@ -241,13 +241,13 @@ export interface Synthesizer extends Disposable {
   ): AudioFeature;
   render(
     audioFeature: AudioFeature,
-    startFrame: number,
-    endFrame: number,
+    startFrame?: number,
+    endFrame?: number,
   ): Promise<Uint8Array<ArrayBuffer>>;
   renderSync(
     audioFeature: AudioFeature,
-    startFrame: number,
-    endFrame: number,
+    startFrame?: number,
+    endFrame?: number,
   ): Uint8Array<ArrayBuffer>;
   createUtterance(
     voiceId: number,
@@ -817,6 +817,20 @@ function synthesisOptionsToStruct(
   }
 }
 
+function renderOptionsToStruct(
+  struct: Uint8Array<ArrayBuffer>,
+  startFrame: number | undefined,
+  endFrame: number | undefined,
+): undefined {
+  const view = asDataView(struct);
+  if (startFrame !== undefined) {
+    view.setBigUint64(8, BigInt(startFrame), littleEndian);
+  }
+  if (endFrame !== undefined) {
+    view.setBigUint64(16, BigInt(endFrame), littleEndian);
+  }
+}
+
 function wordOptionsToStruct(
   struct: Uint8Array<ArrayBuffer>,
   value: Word,
@@ -891,7 +905,8 @@ export function load(path: string | URL): VoicevoxCoreLibrary {
     voicevox_synthesizer_synthesis_async,
     voicevox_synthesizer_create_audio_feature,
     voicevox_synthesizer_create_audio_feature_async,
-    voicevox_audio_feature_frame_length,
+    voicevox_audio_feature_len,
+    voicevox_audio_feature_slice_new,
     voicevox_synthesizer_render,
     voicevox_synthesizer_render_async,
     voicevox_audio_feature_delete,
@@ -1492,21 +1507,25 @@ export function load(path: string | URL): VoicevoxCoreLibrary {
 
     async render(
       audioFeature: AudioFeature,
-      startFrame: number,
-      endFrame: number,
+      startFrame?: number,
+      endFrame?: number,
     ): Promise<Uint8Array<ArrayBuffer>> {
       throwIfUnloading();
       const thisHandle = synthesizerGetHandle(this);
       const audioFeatureHandle = audioFeatureGetHandle(audioFeature);
+      const audioFeatureSliceStruct = voicevox_audio_feature_slice_new(
+        audioFeatureHandle.raw,
+        false,
+        false,
+      );
+      renderOptionsToStruct(audioFeatureSliceStruct, startFrame, endFrame);
       const ptrCell = new BigUint64Array(1);
       const lenCell = new BigUint64Array(1);
       using _ = asyncOps.track();
       unwrap(
         await voicevox_synthesizer_render_async(
           thisHandle.raw,
-          audioFeatureHandle.raw,
-          BigInt(startFrame),
-          BigInt(endFrame),
+          audioFeatureSliceStruct,
           lenCell,
           ptrCell,
         ),
@@ -1528,23 +1547,28 @@ export function load(path: string | URL): VoicevoxCoreLibrary {
 
     renderSync(
       audioFeature: AudioFeature,
-      startFrame: number,
-      endFrame: number,
+      startFrame?: number,
+      endFrame?: number,
     ): Uint8Array<ArrayBuffer> {
       throwIfUnloading();
       const thisHandle = synthesizerGetHandle(this);
       const audioFeatureHandle = audioFeatureGetHandle(audioFeature);
+      const audioFeatureSliceStruct = voicevox_audio_feature_slice_new(
+        audioFeatureHandle.raw,
+        false,
+        false,
+      );
+      renderOptionsToStruct(audioFeatureSliceStruct, startFrame, endFrame);
       unwrap(
         voicevox_synthesizer_render(
           thisHandle.raw,
-          audioFeatureHandle.raw,
-          BigInt(startFrame),
-          BigInt(endFrame),
+          audioFeatureSliceStruct,
           syncLenBuf,
           syncPtrBuf,
         ),
         "voicevox_synthesizer_render",
       );
+      livenessBarrier(audioFeatureHandle);
       const ptr = Pointer.create(syncPtrCell[0])!;
       const len = Number(syncLenCell[0]);
       let buf: Uint8Array<ArrayBuffer>;
@@ -2360,7 +2384,7 @@ export function load(path: string | URL): VoicevoxCoreLibrary {
     constructor(key: unknown = undefined, handle: AudioFeatureHandle) {
       illegalConstructor(key);
       this.#handle = handle;
-      this.#frames = Number(voicevox_audio_feature_frame_length(handle.raw));
+      this.#frames = Number(voicevox_audio_feature_len(handle.raw));
     }
 
     dispose(): undefined {

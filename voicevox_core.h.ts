@@ -61,6 +61,9 @@ export const VoicevoxLoadVoiceModelOptions = {
 export const VoicevoxSynthesisOptions = {
   struct: ["bool"],
 } satisfies NativeType;
+export const VoicevoxAudioFeatureSlice = {
+  struct: ["pointer", "usize", "usize", "bool", "bool", "bool"],
+} satisfies NativeType;
 export const VoicevoxTtsOptions = {
   struct: ["bool"],
 } satisfies NativeType;
@@ -315,16 +318,54 @@ export default generateAsyncVariants({
     result: VoicevoxResultCode,
     nonblocking: "varies",
   },
-  voicevox_audio_feature_frame_length: {
+  voicevox_audio_feature_len: {
     parameters: [VoicevoxAudioFeaturePointer],
     result: "usize",
   },
+  // voicevox_audio_feature_is_empty: {
+  //   parameters: [VoicevoxAudioFeaturePointer],
+  //   result: "bool",
+  // },
+  // voicevox_audio_feature_slice: {
+  //   parameters: [
+  //     VoicevoxAudioFeaturePointer,
+  //     "usize",
+  //     "usize",
+  //     "bool",
+  //     "bool",
+  //     "bool",
+  //     "buffer",
+  //   ],
+  //   result: VoicevoxResultCode,
+  // },
+  voicevox_audio_feature_slice_new: {
+    parameters: [VoicevoxAudioFeaturePointer, "bool", "bool"],
+    result: VoicevoxAudioFeatureSlice,
+  },
+  // voicevox_audio_feature_slice_len: {
+  //   parameters: [VoicevoxAudioFeatureSlice, "buffer"],
+  //   result: VoicevoxResultCode,
+  // },
+  // voicevox_audio_feature_slice_is_empty: {
+  //   parameters: [VoicevoxAudioFeatureSlice, "buffer"],
+  //   result: VoicevoxResultCode,
+  // },
+  // voicevox_audio_feature_slice_slice: {
+  //   parameters: [
+  //     VoicevoxAudioFeatureSlice,
+  //     "usize",
+  //     "usize",
+  //     "bool",
+  //     "bool",
+  //     "bool",
+  //     "buffer",
+  //   ],
+  //   result: VoicevoxResultCode,
+  // },
   voicevox_synthesizer_render: {
     parameters: [
       VoicevoxSynthesizerPointer,
-      VoicevoxAudioFeaturePointer,
-      "usize",
-      "usize",
+      VoicevoxAudioFeatureSlice,
       "buffer",
       "buffer",
     ],
