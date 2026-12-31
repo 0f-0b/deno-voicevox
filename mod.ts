@@ -344,6 +344,7 @@ export interface SynthesizerConstructor {
 export interface VoiceModelFile extends Disposable {
   readonly id: string;
   readonly speakers: readonly Speaker[];
+  readonly sampleRate: number;
   dispose(): undefined;
 }
 
@@ -875,6 +876,7 @@ export function load(path: string | URL): VoicevoxCoreLibrary {
     voicevox_voice_model_file_open_async,
     voicevox_voice_model_file_id,
     voicevox_voice_model_file_create_metas_json,
+    voicevox_voice_model_file_sampling_rate,
     voicevox_voice_model_file_delete,
     voicevox_synthesizer_new,
     voicevox_synthesizer_delete,
@@ -2282,6 +2284,7 @@ export function load(path: string | URL): VoicevoxCoreLibrary {
   class VoiceModelFileImpl implements VoiceModelFile {
     readonly #id: string;
     #cachedSpeakers: readonly Speaker[] | undefined;
+    #cachedSampleRate: number | undefined;
 
     static async open(path: string | URL): Promise<VoiceModelFile> {
       throwIfUnloading();
@@ -2335,6 +2338,16 @@ export function load(path: string | URL): VoicevoxCoreLibrary {
       return this.#cachedSpeakers;
     }
 
+    get sampleRate(): number {
+      if (this.#cachedSampleRate === undefined) {
+        throwIfUnloading();
+        this.#cachedSampleRate = voicevox_voice_model_file_sampling_rate(
+          voiceModelFileGetHandle(this).raw,
+        );
+      }
+      return this.#cachedSampleRate;
+    }
+
     readonly #handle: VoiceModelFileHandle;
 
     constructor(key: unknown = undefined, handle: VoiceModelFileHandle) {
@@ -2347,6 +2360,7 @@ export function load(path: string | URL): VoicevoxCoreLibrary {
     dispose(): undefined {
       this.#handle.drop();
       this.#cachedSpeakers = undefined;
+      this.#cachedSampleRate = undefined;
     }
 
     declare [Symbol.dispose]: () => undefined;

@@ -202,6 +202,10 @@ export default generateAsyncVariants({
     parameters: [VoicevoxVoiceModelFilePointer],
     result: "pointer",
   },
+  voicevox_voice_model_file_sampling_rate: {
+    parameters: [VoicevoxVoiceModelFilePointer],
+    result: "u32",
+  },
   voicevox_voice_model_file_delete: {
     parameters: [VoicevoxVoiceModelFilePointer],
     result: "void",
