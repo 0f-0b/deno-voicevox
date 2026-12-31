@@ -17,6 +17,7 @@ import symbols, {
   type VoicevoxAudioFeature,
   type VoicevoxOnExistingVoiceModelId,
   type VoicevoxOnnxruntime,
+  type VoicevoxSynthesisStream,
   type VoicevoxSynthesizer,
   type VoicevoxUserDict,
   type VoicevoxUserDictWordType,
@@ -193,6 +194,12 @@ export interface SynthesisOptions {
   enableInterrogativeUpspeak?: boolean | undefined;
 }
 
+export interface StreamingSynthesisOptions {
+  start?: number | undefined;
+  segmentLength?: number | undefined;
+  enableInterrogativeUpspeak?: boolean | undefined;
+}
+
 export interface Synthesizer extends Disposable {
   readonly gpuEnabled: boolean;
   readonly speakers: readonly Speaker[];
@@ -249,6 +256,14 @@ export interface Synthesizer extends Disposable {
     startFrame?: number,
     endFrame?: number,
   ): Uint8Array<ArrayBuffer>;
+  speakStreaming(
+    utterance: Utterance,
+    options?: StreamingSynthesisOptions,
+  ): AsyncIteratorObject<Uint8Array<ArrayBuffer>, undefined>;
+  speakStreamingSync(
+    utterance: Utterance,
+    options?: StreamingSynthesisOptions,
+  ): IteratorObject<Uint8Array<ArrayBuffer>, undefined>;
   createUtterance(
     voiceId: number,
     text: string,
@@ -830,6 +845,25 @@ function renderOptionsToStruct(
   }
 }
 
+function streamingSynthesisOptionsToStruct(
+  struct: Uint8Array<ArrayBuffer>,
+  value: StreamingSynthesisOptions,
+): undefined {
+  const view = asDataView(struct);
+  const { start } = value;
+  if (start !== undefined) {
+    view.setFloat64(0, start, littleEndian);
+  }
+  const { segmentLength } = value;
+  if (segmentLength !== undefined) {
+    view.setFloat64(8, segmentLength, littleEndian);
+  }
+  const { enableInterrogativeUpspeak } = value;
+  if (enableInterrogativeUpspeak !== undefined) {
+    view.setUint8(16, enableInterrogativeUpspeak ? 1 : 0);
+  }
+}
+
 function wordOptionsToStruct(
   struct: Uint8Array<ArrayBuffer>,
   value: Word,
@@ -910,6 +944,12 @@ export function load(path: string | URL): VoicevoxCoreLibrary {
     voicevox_synthesizer_render,
     voicevox_synthesizer_render_async,
     voicevox_audio_feature_delete,
+    voicevox_make_default_streaming_synthesis_options,
+    voicevox_synthesizer_streaming_synthesis,
+    voicevox_synthesizer_streaming_synthesis_async,
+    voicevox_synthesis_stream_next,
+    voicevox_synthesis_stream_next_async,
+    voicevox_synthesis_stream_delete,
     voicevox_make_default_tts_options,
     voicevox_synthesizer_tts_from_kana,
     voicevox_synthesizer_tts_from_kana_async,
@@ -994,6 +1034,12 @@ export function load(path: string | URL): VoicevoxCoreLibrary {
   >((ptr) => {
     throwIfUnloading();
     voicevox_synthesizer_delete(ptr);
+  });
+  const SynthesisStreamHandle = createManagedPointerClass<
+    VoicevoxSynthesisStream
+  >((ptr) => {
+    throwIfUnloading();
+    voicevox_synthesis_stream_delete(ptr);
   });
   const VoiceModelFileHandle = createManagedPointerClass<
     VoicevoxVoiceModelFile
@@ -1603,6 +1649,130 @@ export function load(path: string | URL): VoicevoxCoreLibrary {
         voicevox_bytes_free(ptr);
       }
       return buf;
+    }
+
+    async *speakStreaming(
+      utterance: Utterance,
+      options?: StreamingSynthesisOptions,
+    ): AsyncIteratorObject<Uint8Array<ArrayBuffer>, undefined> {
+      throwIfUnloading();
+      const thisHandle = synthesizerGetHandle(this);
+      const jsonBuf = encodeCString(JSON.stringify(utteranceToJson(utterance)));
+      const voiceId = utterance.voiceId;
+      const optionsStruct = voicevox_make_default_streaming_synthesis_options();
+      if (options !== undefined) {
+        streamingSynthesisOptionsToStruct(optionsStruct, options);
+      }
+      const ptrCell = new BigUint64Array(1);
+      const lenCell = new BigUint64Array(1);
+      asyncOps.countUp();
+      try {
+        unwrap(
+          await voicevox_synthesizer_streaming_synthesis_async(
+            thisHandle.raw,
+            jsonBuf,
+            voiceId,
+            optionsStruct,
+            ptrCell,
+          ),
+          "voicevox_synthesizer_streaming_synthesis",
+        );
+        asyncOps.countUp();
+      } finally {
+        asyncOps.countDown();
+      }
+      livenessBarrier(thisHandle);
+      livenessBarrier(jsonBuf);
+      const streamHandle = new SynthesisStreamHandle(
+        Pointer.create(ptrCell[0]),
+      );
+      const streamPtr = streamHandle.raw;
+      try {
+        for (;;) {
+          try {
+            unwrap(
+              await voicevox_synthesis_stream_next_async(
+                streamPtr,
+                lenCell,
+                ptrCell,
+              ),
+              "voicevox_synthesis_stream_next",
+            );
+          } finally {
+            asyncOps.countDown();
+          }
+          livenessBarrier(streamHandle);
+          const ptr = Pointer.create(ptrCell[0]);
+          if (!ptr) {
+            break;
+          }
+          const len = Number(lenCell[0]);
+          let buf: Uint8Array<ArrayBuffer>;
+          try {
+            buf = new Uint8Array(len);
+            PointerView.copyInto(ptr, buf);
+          } finally {
+            voicevox_bytes_free(ptr);
+          }
+          yield buf;
+          throwIfUnloading();
+          asyncOps.countUp();
+        }
+      } finally {
+        streamHandle.drop();
+      }
+    }
+
+    *speakStreamingSync(
+      utterance: Utterance,
+      options?: StreamingSynthesisOptions,
+    ): IteratorObject<Uint8Array<ArrayBuffer>, undefined> {
+      throwIfUnloading();
+      const thisHandle = synthesizerGetHandle(this);
+      const jsonBuf = encodeCString(JSON.stringify(utteranceToJson(utterance)));
+      const voiceId = utterance.voiceId;
+      const optionsStruct = voicevox_make_default_streaming_synthesis_options();
+      if (options !== undefined) {
+        streamingSynthesisOptionsToStruct(optionsStruct, options);
+      }
+      unwrap(
+        voicevox_synthesizer_streaming_synthesis(
+          thisHandle.raw,
+          jsonBuf,
+          voiceId,
+          optionsStruct,
+          syncPtrBuf,
+        ),
+        "voicevox_synthesizer_streaming_synthesis",
+      );
+      const streamHandle = new SynthesisStreamHandle(
+        Pointer.create(syncPtrCell[0]),
+      );
+      const streamPtr = streamHandle.raw;
+      try {
+        for (;;) {
+          unwrap(
+            voicevox_synthesis_stream_next(streamPtr, syncLenBuf, syncPtrBuf),
+            "voicevox_synthesis_stream_next",
+          );
+          const ptr = Pointer.create(syncPtrCell[0]);
+          if (!ptr) {
+            break;
+          }
+          const len = Number(syncLenCell[0]);
+          let buf: Uint8Array<ArrayBuffer>;
+          try {
+            buf = new Uint8Array(len);
+            PointerView.copyInto(ptr, buf);
+          } finally {
+            voicevox_bytes_free(ptr);
+          }
+          yield buf;
+          throwIfUnloading();
+        }
+      } finally {
+        streamHandle.drop();
+      }
     }
 
     async createUtterance(

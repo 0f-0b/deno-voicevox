@@ -31,6 +31,11 @@ export type VoicevoxOnnxruntime = typeof voicevoxOnnxruntimeBrand;
 export const VoicevoxOnnxruntimePointer = "pointer" as NativePointerType<
   VoicevoxOnnxruntime
 >;
+declare const voicevoxSynthesisStreamBrand: unique symbol;
+export type VoicevoxSynthesisStream = typeof voicevoxSynthesisStreamBrand;
+export const VoicevoxSynthesisStreamPointer = "pointer" as NativePointerType<
+  VoicevoxSynthesisStream
+>;
 declare const voicevoxSynthesizerBrand: unique symbol;
 export type VoicevoxSynthesizer = typeof voicevoxSynthesizerBrand;
 export const VoicevoxSynthesizerPointer = "pointer" as NativePointerType<
@@ -63,6 +68,9 @@ export const VoicevoxSynthesisOptions = {
 } satisfies NativeType;
 export const VoicevoxAudioFeatureSlice = {
   struct: ["pointer", "usize", "usize", "bool", "bool", "bool"],
+} satisfies NativeType;
+export const VoicevoxStreamingSynthesisOptions = {
+  struct: ["f64", "f64", "bool"],
 } satisfies NativeType;
 export const VoicevoxTtsOptions = {
   struct: ["bool"],
@@ -378,6 +386,30 @@ export default generateAsyncVariants({
   },
   voicevox_audio_feature_delete: {
     parameters: [VoicevoxAudioFeaturePointer],
+    result: "void",
+  },
+  voicevox_make_default_streaming_synthesis_options: {
+    parameters: [],
+    result: VoicevoxStreamingSynthesisOptions,
+  },
+  voicevox_synthesizer_streaming_synthesis: {
+    parameters: [
+      VoicevoxSynthesizerPointer,
+      "buffer",
+      "u32",
+      VoicevoxStreamingSynthesisOptions,
+      "buffer",
+    ],
+    result: VoicevoxResultCode,
+    nonblocking: "varies",
+  },
+  voicevox_synthesis_stream_next: {
+    parameters: [VoicevoxSynthesisStreamPointer, "buffer", "buffer"],
+    result: VoicevoxResultCode,
+    nonblocking: "varies",
+  },
+  voicevox_synthesis_stream_delete: {
+    parameters: [VoicevoxSynthesisStreamPointer],
     result: "void",
   },
   voicevox_make_default_tts_options: {
