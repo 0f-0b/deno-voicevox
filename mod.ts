@@ -453,27 +453,25 @@ function asDataView(view: ArrayBufferView<ArrayBuffer>): DataView<ArrayBuffer> {
   return new DataView(view.buffer, view.byteOffset, view.byteLength);
 }
 
-class AsyncOps {
-  readonly #disposer = {
-    [Symbol.dispose]: () => {
-      if (--this.#count === 0) {
-        this.#resolve();
-      }
-    },
-  };
-  #finished = Promise.resolve();
+class Latch {
+  #promise = Promise.resolve();
   #resolve = () => {};
   #count = 0;
 
-  get finished(): Promise<undefined> {
-    return this.#finished as Promise<undefined>;
+  wait(): Promise<undefined> {
+    return this.#promise as Promise<undefined>;
   }
 
-  track(): Disposable {
-    if (this.#count++ === 0) {
-      this.#finished = new Promise((resolve) => this.#resolve = resolve);
+  countDown(): undefined {
+    if (--this.#count === 0) {
+      this.#resolve();
     }
-    return this.#disposer;
+  }
+
+  countUp(): undefined {
+    if (this.#count++ === 0) {
+      this.#promise = new Promise((resolve) => this.#resolve = resolve);
+    }
   }
 }
 
@@ -947,7 +945,7 @@ export function load(path: string | URL): VoicevoxCoreLibrary {
       throw new ReferenceError("Library is unloaded");
     }
   };
-  const asyncOps = new AsyncOps();
+  const asyncOps = new Latch();
   const unwrap = (code: number, context: string) => {
     if (code === 0) {
       return;
@@ -1167,15 +1165,19 @@ export function load(path: string | URL): VoicevoxCoreLibrary {
       if (options !== undefined) {
         loadModelOptionsToStruct(optionsStruct, options);
       }
-      using _ = asyncOps.track();
-      unwrap(
-        await voicevox_synthesizer_load_voice_model_async(
-          thisHandle.raw,
-          modelHandle.raw,
-          optionsStruct,
-        ),
-        "voicevox_synthesizer_load_voice_model",
-      );
+      asyncOps.countUp();
+      try {
+        unwrap(
+          await voicevox_synthesizer_load_voice_model_async(
+            thisHandle.raw,
+            modelHandle.raw,
+            optionsStruct,
+          ),
+          "voicevox_synthesizer_load_voice_model",
+        );
+      } finally {
+        asyncOps.countDown();
+      }
       livenessBarrier(thisHandle);
       livenessBarrier(modelHandle);
       this.#cachedSpeakers = undefined;
@@ -1236,18 +1238,22 @@ export function load(path: string | URL): VoicevoxCoreLibrary {
       }
       const ptrCell = new BigUint64Array(1);
       const lenCell = new BigUint64Array(1);
-      using _ = asyncOps.track();
-      unwrap(
-        await voicevox_synthesizer_tts_async(
-          thisHandle.raw,
-          textBuf,
-          voiceId,
-          optionsStruct,
-          lenCell,
-          ptrCell,
-        ),
-        "voicevox_synthesizer_tts",
-      );
+      asyncOps.countUp();
+      try {
+        unwrap(
+          await voicevox_synthesizer_tts_async(
+            thisHandle.raw,
+            textBuf,
+            voiceId,
+            optionsStruct,
+            lenCell,
+            ptrCell,
+          ),
+          "voicevox_synthesizer_tts",
+        );
+      } finally {
+        asyncOps.countDown();
+      }
       livenessBarrier(thisHandle);
       livenessBarrier(textBuf);
       const ptr = Pointer.create(ptrCell[0])!;
@@ -1311,18 +1317,22 @@ export function load(path: string | URL): VoicevoxCoreLibrary {
       }
       const ptrCell = new BigUint64Array(1);
       const lenCell = new BigUint64Array(1);
-      using _ = asyncOps.track();
-      unwrap(
-        await voicevox_synthesizer_tts_from_kana_async(
-          thisHandle.raw,
-          kanaBuf,
-          voiceId,
-          optionsStruct,
-          lenCell,
-          ptrCell,
-        ),
-        "voicevox_synthesizer_tts_from_kana",
-      );
+      asyncOps.countUp();
+      try {
+        unwrap(
+          await voicevox_synthesizer_tts_from_kana_async(
+            thisHandle.raw,
+            kanaBuf,
+            voiceId,
+            optionsStruct,
+            lenCell,
+            ptrCell,
+          ),
+          "voicevox_synthesizer_tts_from_kana",
+        );
+      } finally {
+        asyncOps.countDown();
+      }
       livenessBarrier(thisHandle);
       livenessBarrier(kanaBuf);
       const ptr = Pointer.create(ptrCell[0])!;
@@ -1386,18 +1396,22 @@ export function load(path: string | URL): VoicevoxCoreLibrary {
       }
       const ptrCell = new BigUint64Array(1);
       const lenCell = new BigUint64Array(1);
-      using _ = asyncOps.track();
-      unwrap(
-        await voicevox_synthesizer_synthesis_async(
-          thisHandle.raw,
-          jsonBuf,
-          voiceId,
-          optionsStruct,
-          lenCell,
-          ptrCell,
-        ),
-        "voicevox_synthesizer_synthesis",
-      );
+      asyncOps.countUp();
+      try {
+        unwrap(
+          await voicevox_synthesizer_synthesis_async(
+            thisHandle.raw,
+            jsonBuf,
+            voiceId,
+            optionsStruct,
+            lenCell,
+            ptrCell,
+          ),
+          "voicevox_synthesizer_synthesis",
+        );
+      } finally {
+        asyncOps.countDown();
+      }
       livenessBarrier(thisHandle);
       livenessBarrier(jsonBuf);
       const ptr = Pointer.create(ptrCell[0])!;
@@ -1460,17 +1474,21 @@ export function load(path: string | URL): VoicevoxCoreLibrary {
         synthesisOptionsToStruct(optionsStruct, options);
       }
       const ptrCell = new BigUint64Array(1);
-      using _ = asyncOps.track();
-      unwrap(
-        await voicevox_synthesizer_create_audio_feature_async(
-          thisHandle.raw,
-          jsonBuf,
-          voiceId,
-          optionsStruct,
-          ptrCell,
-        ),
-        "voicevox_synthesizer_create_audio_feature",
-      );
+      asyncOps.countUp();
+      try {
+        unwrap(
+          await voicevox_synthesizer_create_audio_feature_async(
+            thisHandle.raw,
+            jsonBuf,
+            voiceId,
+            optionsStruct,
+            ptrCell,
+          ),
+          "voicevox_synthesizer_create_audio_feature",
+        );
+      } finally {
+        asyncOps.countDown();
+      }
       livenessBarrier(thisHandle);
       livenessBarrier(jsonBuf);
       return new AudioFeatureImpl(
@@ -1523,16 +1541,20 @@ export function load(path: string | URL): VoicevoxCoreLibrary {
       renderOptionsToStruct(audioFeatureSliceStruct, startFrame, endFrame);
       const ptrCell = new BigUint64Array(1);
       const lenCell = new BigUint64Array(1);
-      using _ = asyncOps.track();
-      unwrap(
-        await voicevox_synthesizer_render_async(
-          thisHandle.raw,
-          audioFeatureSliceStruct,
-          lenCell,
-          ptrCell,
-        ),
-        "voicevox_synthesizer_render",
-      );
+      asyncOps.countUp();
+      try {
+        unwrap(
+          await voicevox_synthesizer_render_async(
+            thisHandle.raw,
+            audioFeatureSliceStruct,
+            lenCell,
+            ptrCell,
+          ),
+          "voicevox_synthesizer_render",
+        );
+      } finally {
+        asyncOps.countDown();
+      }
       livenessBarrier(thisHandle);
       livenessBarrier(audioFeatureHandle);
       const ptr = Pointer.create(ptrCell[0])!;
@@ -1591,16 +1613,20 @@ export function load(path: string | URL): VoicevoxCoreLibrary {
       const thisHandle = synthesizerGetHandle(this);
       const textBuf = encodeCString(text);
       const ptrCell = new BigUint64Array(1);
-      using _ = asyncOps.track();
-      unwrap(
-        await voicevox_synthesizer_create_audio_query_async(
-          thisHandle.raw,
-          textBuf,
-          voiceId,
-          ptrCell,
-        ),
-        "voicevox_synthesizer_create_audio_query",
-      );
+      asyncOps.countUp();
+      try {
+        unwrap(
+          await voicevox_synthesizer_create_audio_query_async(
+            thisHandle.raw,
+            textBuf,
+            voiceId,
+            ptrCell,
+          ),
+          "voicevox_synthesizer_create_audio_query",
+        );
+      } finally {
+        asyncOps.countDown();
+      }
       livenessBarrier(thisHandle);
       livenessBarrier(textBuf);
       const ptr = Pointer.create(ptrCell[0])!;
@@ -1650,16 +1676,20 @@ export function load(path: string | URL): VoicevoxCoreLibrary {
       const thisHandle = synthesizerGetHandle(this);
       const kanaBuf = encodeCString(kana);
       const ptrCell = new BigUint64Array(1);
-      using _ = asyncOps.track();
-      unwrap(
-        await voicevox_synthesizer_create_audio_query_from_kana_async(
-          thisHandle.raw,
-          kanaBuf,
-          voiceId,
-          ptrCell,
-        ),
-        "voicevox_synthesizer_create_audio_query_from_kana",
-      );
+      asyncOps.countUp();
+      try {
+        unwrap(
+          await voicevox_synthesizer_create_audio_query_from_kana_async(
+            thisHandle.raw,
+            kanaBuf,
+            voiceId,
+            ptrCell,
+          ),
+          "voicevox_synthesizer_create_audio_query_from_kana",
+        );
+      } finally {
+        asyncOps.countDown();
+      }
       livenessBarrier(thisHandle);
       livenessBarrier(kanaBuf);
       const ptr = Pointer.create(ptrCell[0])!;
@@ -1712,16 +1742,20 @@ export function load(path: string | URL): VoicevoxCoreLibrary {
       const thisHandle = synthesizerGetHandle(this);
       const textBuf = encodeCString(text);
       const ptrCell = new BigUint64Array(1);
-      using _ = asyncOps.track();
-      unwrap(
-        await voicevox_synthesizer_create_accent_phrases_async(
-          thisHandle.raw,
-          textBuf,
-          voiceId,
-          ptrCell,
-        ),
-        "voicevox_synthesizer_create_accent_phrases",
-      );
+      asyncOps.countUp();
+      try {
+        unwrap(
+          await voicevox_synthesizer_create_accent_phrases_async(
+            thisHandle.raw,
+            textBuf,
+            voiceId,
+            ptrCell,
+          ),
+          "voicevox_synthesizer_create_accent_phrases",
+        );
+      } finally {
+        asyncOps.countDown();
+      }
       livenessBarrier(thisHandle);
       livenessBarrier(textBuf);
       const ptr = Pointer.create(ptrCell[0])!;
@@ -1765,16 +1799,20 @@ export function load(path: string | URL): VoicevoxCoreLibrary {
       const thisHandle = synthesizerGetHandle(this);
       const kanaBuf = encodeCString(kana);
       const ptrCell = new BigUint64Array(1);
-      using _ = asyncOps.track();
-      unwrap(
-        await voicevox_synthesizer_create_accent_phrases_from_kana_async(
-          thisHandle.raw,
-          kanaBuf,
-          voiceId,
-          ptrCell,
-        ),
-        "voicevox_synthesizer_create_accent_phrases_from_kana",
-      );
+      asyncOps.countUp();
+      try {
+        unwrap(
+          await voicevox_synthesizer_create_accent_phrases_from_kana_async(
+            thisHandle.raw,
+            kanaBuf,
+            voiceId,
+            ptrCell,
+          ),
+          "voicevox_synthesizer_create_accent_phrases_from_kana",
+        );
+      } finally {
+        asyncOps.countDown();
+      }
       livenessBarrier(thisHandle);
       livenessBarrier(kanaBuf);
       const ptr = Pointer.create(ptrCell[0])!;
@@ -1823,16 +1861,20 @@ export function load(path: string | URL): VoicevoxCoreLibrary {
         JSON.stringify(accentPhrases.map(accentPhraseToJson)),
       );
       const ptrCell = new BigUint64Array(1);
-      using _ = asyncOps.track();
-      unwrap(
-        await voicevox_synthesizer_replace_mora_data_async(
-          thisHandle.raw,
-          jsonBuf,
-          voiceId,
-          ptrCell,
-        ),
-        "voicevox_synthesizer_replace_mora_data",
-      );
+      asyncOps.countUp();
+      try {
+        unwrap(
+          await voicevox_synthesizer_replace_mora_data_async(
+            thisHandle.raw,
+            jsonBuf,
+            voiceId,
+            ptrCell,
+          ),
+          "voicevox_synthesizer_replace_mora_data",
+        );
+      } finally {
+        asyncOps.countDown();
+      }
       livenessBarrier(thisHandle);
       livenessBarrier(jsonBuf);
       const ptr = Pointer.create(ptrCell[0])!;
@@ -1883,16 +1925,20 @@ export function load(path: string | URL): VoicevoxCoreLibrary {
         JSON.stringify(accentPhrases.map(accentPhraseToJson)),
       );
       const ptrCell = new BigUint64Array(1);
-      using _ = asyncOps.track();
-      unwrap(
-        await voicevox_synthesizer_replace_phoneme_length_async(
-          thisHandle.raw,
-          jsonBuf,
-          voiceId,
-          ptrCell,
-        ),
-        "voicevox_synthesizer_replace_phoneme_length",
-      );
+      asyncOps.countUp();
+      try {
+        unwrap(
+          await voicevox_synthesizer_replace_phoneme_length_async(
+            thisHandle.raw,
+            jsonBuf,
+            voiceId,
+            ptrCell,
+          ),
+          "voicevox_synthesizer_replace_phoneme_length",
+        );
+      } finally {
+        asyncOps.countDown();
+      }
       livenessBarrier(thisHandle);
       livenessBarrier(jsonBuf);
       const ptr = Pointer.create(ptrCell[0])!;
@@ -1943,16 +1989,20 @@ export function load(path: string | URL): VoicevoxCoreLibrary {
         JSON.stringify(accentPhrases.map(accentPhraseToJson)),
       );
       const ptrCell = new BigUint64Array(1);
-      using _ = asyncOps.track();
-      unwrap(
-        await voicevox_synthesizer_replace_mora_pitch_async(
-          thisHandle.raw,
-          jsonBuf,
-          voiceId,
-          ptrCell,
-        ),
-        "voicevox_synthesizer_replace_mora_pitch",
-      );
+      asyncOps.countUp();
+      try {
+        unwrap(
+          await voicevox_synthesizer_replace_mora_pitch_async(
+            thisHandle.raw,
+            jsonBuf,
+            voiceId,
+            ptrCell,
+          ),
+          "voicevox_synthesizer_replace_mora_pitch",
+        );
+      } finally {
+        asyncOps.countDown();
+      }
       livenessBarrier(thisHandle);
       livenessBarrier(jsonBuf);
       const ptr = Pointer.create(ptrCell[0])!;
@@ -1998,16 +2048,20 @@ export function load(path: string | URL): VoicevoxCoreLibrary {
       const thisHandle = synthesizerGetHandle(this);
       const jsonBuf = encodeCString(JSON.stringify(scoreToJson(score)));
       const ptrCell = new BigUint64Array(1);
-      using _ = asyncOps.track();
-      unwrap(
-        await voicevox_synthesizer_create_sing_frame_audio_query_async(
-          thisHandle.raw,
-          jsonBuf,
-          voiceId,
-          ptrCell,
-        ),
-        "voicevox_synthesizer_create_sing_frame_audio_query",
-      );
+      asyncOps.countUp();
+      try {
+        unwrap(
+          await voicevox_synthesizer_create_sing_frame_audio_query_async(
+            thisHandle.raw,
+            jsonBuf,
+            voiceId,
+            ptrCell,
+          ),
+          "voicevox_synthesizer_create_sing_frame_audio_query",
+        );
+      } finally {
+        asyncOps.countDown();
+      }
       livenessBarrier(thisHandle);
       livenessBarrier(jsonBuf);
       const ptr = Pointer.create(ptrCell[0])!;
@@ -2060,17 +2114,21 @@ export function load(path: string | URL): VoicevoxCoreLibrary {
         outputStereo: false,
       }));
       const ptrCell = new BigUint64Array(1);
-      using _ = asyncOps.track();
-      unwrap(
-        await voicevox_synthesizer_create_sing_frame_f0_async(
-          thisHandle.raw,
-          scoreJsonBuf,
-          songJsonBuf,
-          voiceId,
-          ptrCell,
-        ),
-        "voicevox_synthesizer_create_sing_frame_f0",
-      );
+      asyncOps.countUp();
+      try {
+        unwrap(
+          await voicevox_synthesizer_create_sing_frame_f0_async(
+            thisHandle.raw,
+            scoreJsonBuf,
+            songJsonBuf,
+            voiceId,
+            ptrCell,
+          ),
+          "voicevox_synthesizer_create_sing_frame_f0",
+        );
+      } finally {
+        asyncOps.countDown();
+      }
       livenessBarrier(thisHandle);
       livenessBarrier(scoreJsonBuf);
       livenessBarrier(songJsonBuf);
@@ -2137,17 +2195,21 @@ export function load(path: string | URL): VoicevoxCoreLibrary {
         outputStereo: false,
       }));
       const ptrCell = new BigUint64Array(1);
-      using _ = asyncOps.track();
-      unwrap(
-        await voicevox_synthesizer_create_sing_frame_volume_async(
-          thisHandle.raw,
-          scoreJsonBuf,
-          songJsonBuf,
-          voiceId,
-          ptrCell,
-        ),
-        "voicevox_synthesizer_create_sing_frame_volume",
-      );
+      asyncOps.countUp();
+      try {
+        unwrap(
+          await voicevox_synthesizer_create_sing_frame_volume_async(
+            thisHandle.raw,
+            scoreJsonBuf,
+            songJsonBuf,
+            voiceId,
+            ptrCell,
+          ),
+          "voicevox_synthesizer_create_sing_frame_volume",
+        );
+      } finally {
+        asyncOps.countDown();
+      }
       livenessBarrier(thisHandle);
       livenessBarrier(scoreJsonBuf);
       livenessBarrier(songJsonBuf);
@@ -2203,17 +2265,21 @@ export function load(path: string | URL): VoicevoxCoreLibrary {
       const jsonBuf = encodeCString(JSON.stringify(songToJson(song)));
       const ptrCell = new BigUint64Array(1);
       const lenCell = new BigUint64Array(1);
-      using _ = asyncOps.track();
-      unwrap(
-        await voicevox_synthesizer_frame_synthesis_async(
-          thisHandle.raw,
-          jsonBuf,
-          voiceId,
-          lenCell,
-          ptrCell,
-        ),
-        "voicevox_synthesizer_frame_synthesis",
-      );
+      asyncOps.countUp();
+      try {
+        unwrap(
+          await voicevox_synthesizer_frame_synthesis_async(
+            thisHandle.raw,
+            jsonBuf,
+            voiceId,
+            lenCell,
+            ptrCell,
+          ),
+          "voicevox_synthesizer_frame_synthesis",
+        );
+      } finally {
+        asyncOps.countDown();
+      }
       livenessBarrier(thisHandle);
       livenessBarrier(jsonBuf);
       const ptr = Pointer.create(ptrCell[0])!;
@@ -2290,11 +2356,15 @@ export function load(path: string | URL): VoicevoxCoreLibrary {
       throwIfUnloading();
       const pathBuf = encodePath(path);
       const ptrCell = new BigUint64Array(1);
-      using _ = asyncOps.track();
-      unwrap(
-        await voicevox_voice_model_file_open_async(pathBuf, ptrCell),
-        "voicevox_voice_model_file_open",
-      );
+      asyncOps.countUp();
+      try {
+        unwrap(
+          await voicevox_voice_model_file_open_async(pathBuf, ptrCell),
+          "voicevox_voice_model_file_open",
+        );
+      } finally {
+        asyncOps.countDown();
+      }
       livenessBarrier(pathBuf);
       return new VoiceModelFileImpl(
         illegalConstructorKey,
@@ -2424,11 +2494,15 @@ export function load(path: string | URL): VoicevoxCoreLibrary {
       throwIfUnloading();
       const dictDirBuf = encodePath(dictDir);
       const ptrCell = new BigUint64Array(1);
-      using _ = asyncOps.track();
-      unwrap(
-        await voicevox_open_jtalk_rc_new_async(dictDirBuf, ptrCell),
-        "voicevox_open_jtalk_rc_new",
-      );
+      asyncOps.countUp();
+      try {
+        unwrap(
+          await voicevox_open_jtalk_rc_new_async(dictDirBuf, ptrCell),
+          "voicevox_open_jtalk_rc_new",
+        );
+      } finally {
+        asyncOps.countDown();
+      }
       livenessBarrier(dictDirBuf);
       return new OpenJtalkImpl(
         illegalConstructorKey,
@@ -2453,14 +2527,18 @@ export function load(path: string | URL): VoicevoxCoreLibrary {
       throwIfUnloading();
       const thisHandle = openJtalkGetHandle(this);
       const userDictHandle = userDictGetHandle(userDict);
-      using _ = asyncOps.track();
-      unwrap(
-        await voicevox_open_jtalk_rc_use_user_dict_async(
-          thisHandle.raw,
-          userDictHandle.raw,
-        ),
-        "voicevox_open_jtalk_rc_use_user_dict",
-      );
+      asyncOps.countUp();
+      try {
+        unwrap(
+          await voicevox_open_jtalk_rc_use_user_dict_async(
+            thisHandle.raw,
+            userDictHandle.raw,
+          ),
+          "voicevox_open_jtalk_rc_use_user_dict",
+        );
+      } finally {
+        asyncOps.countDown();
+      }
       livenessBarrier(thisHandle);
       livenessBarrier(userDictHandle);
     }
@@ -2595,11 +2673,15 @@ export function load(path: string | URL): VoicevoxCoreLibrary {
       throwIfUnloading();
       const thisHandle = userDictGetHandle(this);
       const pathBuf = encodePath(path);
-      using _ = asyncOps.track();
-      unwrap(
-        await voicevox_user_dict_save_async(thisHandle.raw, pathBuf),
-        "voicevox_user_dict_save",
-      );
+      asyncOps.countUp();
+      try {
+        unwrap(
+          await voicevox_user_dict_save_async(thisHandle.raw, pathBuf),
+          "voicevox_user_dict_save",
+        );
+      } finally {
+        asyncOps.countDown();
+      }
       livenessBarrier(thisHandle);
       livenessBarrier(pathBuf);
     }
@@ -2618,11 +2700,15 @@ export function load(path: string | URL): VoicevoxCoreLibrary {
       throwIfUnloading();
       const thisHandle = userDictGetHandle(this);
       const pathBuf = encodePath(path);
-      using _ = asyncOps.track();
-      unwrap(
-        await voicevox_user_dict_load_async(thisHandle.raw, pathBuf),
-        "voicevox_user_dict_load",
-      );
+      asyncOps.countUp();
+      try {
+        unwrap(
+          await voicevox_user_dict_load_async(thisHandle.raw, pathBuf),
+          "voicevox_user_dict_load",
+        );
+      } finally {
+        asyncOps.countDown();
+      }
       livenessBarrier(thisHandle);
       livenessBarrier(pathBuf);
     }
@@ -2693,7 +2779,7 @@ export function load(path: string | URL): VoicevoxCoreLibrary {
     cachedRecommendedUnversionedFilename = undefined;
     cachedSupportedDevices = undefined;
     cachedFramesPerSecond = undefined;
-    await asyncOps.finished;
+    await asyncOps.wait();
     lib.close();
   };
   return { exports, unload, [Symbol.asyncDispose]: unload };
